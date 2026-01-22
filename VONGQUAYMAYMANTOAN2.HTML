@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vòng Quay May Mắn - Toán 2</title>
+    <!-- Thư viện Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <!-- Font chữ Fredoka -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Palette Neon Cyberpunk Cartoon */
+            --neon-pink: #FF1493;
+            --neon-cyan: #00FFFF;
+            --neon-green: #39FF14;
+            --neon-yellow: #FFFF00;
+            --neon-purple: #BC13FE;
+            --neon-orange: #FF5F1F;
+            --neon-red: #FF004D;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Fredoka', 'Segoe UI', cursive, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            /* Cập nhật hình nền: truongngothatson.jpg */
+            background-image: linear-gradient(rgba(10, 0, 30, 0.85), rgba(0, 0, 0, 0.9)), 
+                              url('truongngothatson.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            color: #fff;
+        }
+
+        /* --- Màn hình chính --- */
+        #main-screen {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        #wheel-container {
+            position: relative;
+            width: 90vmin;
+            height: 90vmin;
+            max-width: 800px;
+            max-height: 800px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            border-radius: 50%;
+            box-shadow: 
+                0 0 40px rgba(0, 255, 255, 0.4),
+                0 0 80px rgba(255, 0, 255, 0.4),
+                0 0 120px rgba(255, 255, 0, 0.2);
+        }
+
+        #wheel-container:active { transform: scale(0.98); }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid #ffffff; 
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        #pointer {
+            position: absolute;
+            top: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 35px solid transparent;
+            border-right: 35px solid transparent;
+            border-top: 70px solid #FFFFFF;
+            z-index: 10;
+            filter: drop-shadow(0 0 15px #FFFFFF);
+        }
+
+        #center-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            background: var(--neon-red);
+            border: 5px solid #FFFFFF;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            font-size: 1.8rem;
+            color: #FFFFFF;
+            cursor: pointer;
+            z-index: 30;
+            box-shadow: 0 0 0 4px #000, 0 0 30px var(--neon-red), inset 0 0 20px rgba(255,255,255,0.5);
+            text-shadow: 2px 2px 0 #000;
+            transition: all 0.2s;
+            letter-spacing: 1px;
+        }
+
+        #center-btn:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            background: #ff3366;
+            box-shadow: 0 0 50px var(--neon-red);
+        }
+
+        #settings-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 55px;
+            height: 55px;
+            cursor: pointer;
+            fill: #fff;
+            transition: all 0.3s;
+            z-index: 20;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            padding: 12px;
+            border: 2px solid rgba(255,255,255,0.6);
+            backdrop-filter: blur(5px);
+        }
+
+        #settings-btn:hover {
+            fill: var(--neon-yellow);
+            transform: rotate(90deg);
+            border-color: var(--neon-yellow);
+            box-shadow: 0 0 20px var(--neon-yellow);
+            background: rgba(0,0,0,0.6);
+        }
+
+        /* --- Overlay Kết quả --- */
+        #winner-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.92);
+            z-index: 50;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.3s;
+        }
+
+        #winner-name {
+            font-size: clamp(3rem, 7vw, 6rem);
+            color: var(--neon-yellow);
+            font-weight: 700;
+            text-align: center;
+            text-shadow: 4px 4px 0 #000, 0 0 20px var(--neon-yellow), 0 0 50px var(--neon-orange);
+            margin-bottom: 50px;
+            padding: 0 20px;
+            line-height: 1.2;
+        }
+
+        .btn-large {
+            padding: 18px 60px;
+            font-size: 2rem;
+            background: transparent;
+            color: #fff;
+            border: 5px solid var(--neon-cyan);
+            border-radius: 60px;
+            cursor: pointer;
+            box-shadow: 0 0 20px var(--neon-cyan), inset 0 0 20px var(--neon-cyan);
+            transition: transform 0.2s, background 0.2s;
+            font-weight: 700;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .btn-large:hover {
+            transform: scale(1.05);
+            background: var(--neon-cyan);
+            color: #000;
+            box-shadow: 0 0 50px var(--neon-cyan);
+            text-shadow: none;
+        }
+
+        /* --- Màn hình câu hỏi --- */
+        #question-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #2a0a40 0%, #000000 100%);
+            z-index: 100;
+            padding: 20px;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .q-header {
+            text-align: center;
+            margin-bottom: 15px;
+            color: var(--neon-green);
+            font-size: 2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #000, 0 0 15px var(--neon-green);
+        }
+        
+        #q-student-name {
+            color: var(--neon-yellow);
+            text-decoration: none;
+            border-bottom: 4px solid var(--neon-pink);
+            text-shadow: 0 0 10px var(--neon-yellow);
+        }
+
+        .q-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            max-width: 1200px;
+            width: 95%;
+            margin: 0 auto;
+        }
+
+        #question-text {
+            font-size: clamp(24px, 4vw, 36px);
+            font-weight: 600;
+            text-align: center;
+            line-height: 1.5;
+            padding: 40px;
+            margin-bottom: 40px;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+            border: 4px solid var(--neon-cyan);
+            box-shadow: 0 0 25px var(--neon-cyan), inset 0 0 20px rgba(0, 255, 255, 0.1);
+            border-radius: 25px;
+            width: 100%;
+            text-shadow: 1px 1px 2px #000;
+            word-wrap: break-word;
+        }
+
+        .options-grid {
+            display: grid;
+            /* Cập nhật Grid 3 cột ngang */
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 30px;
+            width: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .options-grid { grid-template-columns: 1fr; gap: 15px; } /* Mobile stack 1 cột */
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 25px 30px;
+            font-size: clamp(20px, 3vw, 26px);
+            font-weight: 600;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center; /* Căn giữa nội dung nút */
+            min-height: 90px;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+        }
+
+        .option-btn:hover {
+            transform: translateY(-3px) scale(1.05); /* Scale effect */
+            border-color: var(--neon-cyan);
+            background: rgba(0, 255, 255, 0.15);
+            box-shadow: 0 6px 0 rgba(0,0,0,0.3), 0 0 20px var(--neon-cyan); /* Neon Cyan Glow */
+            color: var(--neon-cyan);
+        }
+
+        .option-btn.correct {
+            background-color: rgba(57, 255, 20, 0.25) !important;
+            border-color: var(--neon-green) !important;
+            color: #fff;
+            box-shadow: 0 0 30px var(--neon-green);
+            transform: scale(1.02);
+            text-shadow: 0 0 10px var(--neon-green);
+        }
+
+        .option-btn.incorrect {
+            background-color: rgba(255, 0, 77, 0.25) !important;
+            border-color: var(--neon-red) !important;
+            color: #fff;
+            box-shadow: 0 0 30px var(--neon-red);
+            text-shadow: 0 0 10px var(--neon-red);
+        }
+
+        #feedback-area {
+            min-height: 70px;
+            margin-top: 30px;
+            text-align: center;
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .feedback-correct { color: var(--neon-green); text-shadow: 0 0 20px var(--neon-green); animation: popIn 0.5s; }
+        .feedback-incorrect { color: var(--neon-red); text-shadow: 0 0 20px var(--neon-red); animation: shake 0.5s; }
+
+        .q-footer {
+            margin-top: auto;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            background: transparent;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-secondary {
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            background: transparent;
+            color: #ccc;
+            border: 3px solid #666;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+        
+        .btn-secondary:hover { 
+            border-color: #fff;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(255,255,255,0.4);
+        }
+
+        @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        /* Modal Settings */
+        #settings-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 200;
+            justify-content: center; align-items: center;
+            padding: 20px;
+        }
+        .settings-content {
+            background: #fff; color: #333; 
+            width: 90%; max-width: 1400px;
+            height: 90%;
+            border-radius: 15px; display: flex; flex-direction: column;
+            box-shadow: 0 0 50px var(--neon-purple);
+            border: 4px solid var(--neon-purple);
+        }
+        
+        .settings-header { padding: 15px 20px; background: #f8f9fa; border-bottom: 1px solid #dee2e6; display: flex; justify-content: space-between; align-items: center; }
+        .settings-header h2 { font-size: 1.5rem; margin-right: 20px; }
+        .close-modal { font-size: 2rem; cursor: pointer; color: #aaa; }
+        .close-modal:hover { color: #333; }
+        .settings-body { flex: 1; display: flex; overflow: hidden; }
+        @media (max-width: 992px) { .settings-body { flex-direction: column; overflow-y: auto; } }
+        
+        .panel { flex: 1; padding: 20px; overflow-y: auto; border-right: 1px solid #dee2e6; min-width: 300px; display: flex; flex-direction: column; }
+        .panel:last-child { border-right: none; }
+        
+        .panel h3 { margin-bottom: 10px; color: #555; border-bottom: 2px solid #eee; padding-bottom: 5px; }
+        
+        /* Styled Dropdowns */
+        .settings-select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 2px solid #00BFFF;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #333;
+            background-color: #f0f9ff;
+            cursor: pointer;
+            outline: none;
+        }
+        .settings-select:focus { border-color: #FF1493; }
+
+        .list-container { border: 1px solid #ddd; border-radius: 5px; max-height: 100%; overflow-y: auto; flex: 1; }
+        .list-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; align-items: center; }
+        .list-item:nth-child(even) { background: #fafafa; }
+        .item-text { flex: 1; padding: 5px; border: 1px dashed transparent; margin-right: 10px; }
+        .item-text:focus { border-color: var(--neon-blue); background: #fff; outline: none; }
+        .btn-delete { background: #ff4d4d; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        .btn-add { background: #28a745; color: white; border: none; padding: 10px; width: 100%; margin-top: 10px; border-radius: 5px; cursor: pointer; }
+        .question-item { border: 1px solid #ddd; margin-bottom: 10px; padding: 10px; border-radius: 5px; background: #fff; }
+        .q-input-group { margin-bottom: 5px; }
+        .q-input-group label { font-weight: bold; font-size: 0.9rem; }
+        .q-input-group input, .q-input-group textarea, .q-input-group select { width: 100%; padding: 5px; border: 1px solid #ccc; border-radius: 3px; }
+        .settings-footer { padding: 15px; border-top: 1px solid #dee2e6; text-align: right; background: #f8f9fa; }
+
+        /* Audio Inputs in Modal */
+        .audio-input-wrapper { position: relative; overflow: hidden; display: inline-block; width: 100%; margin-bottom: 10px; }
+        .audio-input-wrapper input[type=file] { font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; }
+        .audio-btn { background: #f0f0f0; border: 2px solid var(--neon-purple); color: #333; padding: 10px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; display: block; text-align: center; cursor: pointer; transition: all 0.2s; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .audio-btn:hover { background: var(--neon-purple); color: #fff; box-shadow: 0 0 10px var(--neon-purple); }
+        .audio-btn.active { border-color: var(--neon-green); color: #006400; background: #e8f5e9; }
+        .audio-btn.active:hover { background: var(--neon-green); color: #fff; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="main-screen">
+        <svg id="settings-btn" viewBox="0 0 24 24" onclick="openSettings()">
+            <path d="M12 15.5A3.5 3.5 0 0 1 8.5 12A3.5 3.5 0 0 1 12 8.5A3.5 3.5 0 0 1 15.5 12A3.5 3.5 0 0 1 12 15.5M19.43 12.97C19.47 12.65 19.5 12.33 19.5 12C19.5 11.67 19.47 11.34 19.43 11L21.54 9.37C21.73 9.22 21.78 8.95 21.66 8.73L19.66 5.27C19.54 5.05 19.27 4.96 19.05 5.05L16.56 6.05C16.04 5.74 15.5 5.5 14.96 5.32L14.38 2.83C14.33 2.59 14.08 2.43 13.82 2.43H10.18C9.92 2.43 9.67 2.59 9.62 2.83L9.04 5.32C8.5 5.5 7.96 5.74 7.44 6.05L4.95 5.05C4.73 4.96 4.46 5.05 4.34 5.27L2.34 8.73C2.21 8.95 2.27 9.22 2.46 9.37L4.57 11C4.53 11.34 4.5 11.67 4.5 12C4.5 12.33 4.53 12.65 4.57 12.97L2.46 14.63C2.27 14.78 2.21 15.05 2.34 15.27L4.34 18.73C4.46 18.95 4.73 19.03 4.95 18.95L7.44 17.94C7.96 18.26 8.5 18.5 9.04 18.68L9.62 21.17C9.67 21.41 9.92 21.57 10.18 21.57H13.82C14.08 21.57 14.33 21.41 14.38 21.17L14.96 18.68C15.5 18.5 16.04 18.26 16.56 17.94L19.05 18.95C19.27 19.03 19.54 18.95 19.66 18.73L21.66 15.27C21.78 15.05 21.73 14.78 21.54 14.63L19.43 12.97Z"/>
+        </svg>
+
+        <div id="wheel-container">
+            <div id="pointer"></div>
+            <canvas id="wheel"></canvas>
+            <div id="center-btn" onclick="spinWheel()">QUAY</div>
+        </div>
+
+        <div id="winner-overlay">
+            <h2 id="winner-name">Tên Học Sinh</h2>
+            <button class="btn-large" onclick="goToQuestion()">CÂU HỎI</button>
+        </div>
+    </div>
+
+    <div id="question-screen">
+        <div class="q-header">Học sinh: <span id="q-student-name"></span> trả lời</div>
+        <div class="q-content">
+            <div id="question-text">Nội dung câu hỏi...</div>
+            <div class="options-grid" id="options-container"></div>
+            <div id="feedback-area"></div>
+        </div>
+        <div class="q-footer">
+            <button class="btn-secondary" onclick="showAnswer()" id="btn-show-answer">Xem đáp án</button>
+            <button class="btn-secondary" onclick="backToWheel()">Quay lại vòng quay</button>
+        </div>
+    </div>
+
+    <div id="settings-modal">
+        <div class="settings-content">
+            <div class="settings-header">
+                <h2>Cài đặt dữ liệu</h2>
+                <span class="close-modal" onclick="closeSettings()">&times;</span>
+            </div>
+            <div class="settings-body">
+                <!-- Panel 1: Danh sách học sinh -->
+                <div class="panel">
+                    <h3>Danh sách học sinh (<span id="count-students">0</span>)</h3>
+                    <!-- Dropdown chọn Lớp -->
+                    <select id="class-select" onchange="changeClass()" class="settings-select">
+                        <option value="2B">Lớp 2B (Chuẩn)</option>
+                        <option value="2E">Lớp 2E (Mẫu)</option>
+                    </select>
+                    <div class="list-container" id="student-list"></div>
+                    <button class="btn-add" onclick="addStudentItem()">+ Thêm học sinh</button>
+                </div>
+                
+                <!-- Panel 2: Ngân hàng câu hỏi -->
+                <div class="panel">
+                    <h3>Ngân hàng câu hỏi (<span id="count-questions">0</span>)</h3>
+                    <!-- Dropdown chọn Bài học -->
+                    <select id="lesson-select" onchange="changeLesson()" class="settings-select">
+                        <option value="bai1">1. Phép cộng tròn chục (Tr 83)</option>
+                        <option value="bai2">2. Phép cộng có nhớ (Tr 86)</option>
+                        <option value="bai3">3. Em làm được những gì? (Tr 89)</option>
+                        <option value="bai4">4. Phép trừ tròn chục (Tr 91)</option>
+                        <option value="bai5">5. Phép trừ có nhớ (Tr 93)</option>
+                        <option value="bai6">6. Em làm được những gì? (Tr 96)</option>
+                        <option value="bai7">7. Ôn tập cộng trừ (Tr 119)</option>
+                    </select>
+                    <div class="list-container" id="question-list"></div>
+                    <button class="btn-add" onclick="addQuestionItem()">+ Thêm câu hỏi</button>
+                </div>
+
+                <!-- Panel 3: Âm thanh -->
+                <div class="panel">
+                    <h3>Cài đặt âm thanh (MP3)</h3>
+                    <p style="font-size: 0.9rem; color: #666; margin-bottom: 15px;">Chọn file nhạc từ máy tính:</p>
+                    <div class="audio-input-wrapper">
+                        <label for="input-spin" class="audio-btn">🔄 Nhạc Quay</label>
+                        <input type="file" id="input-spin" accept="audio/*">
+                    </div>
+                    <div class="audio-input-wrapper">
+                        <label for="input-win" class="audio-btn">🏆 Nhạc Thắng</label>
+                        <input type="file" id="input-win" accept="audio/*">
+                    </div>
+                    <div class="audio-input-wrapper">
+                        <label for="input-correct" class="audio-btn">✅ Nhạc Đúng</label>
+                        <input type="file" id="input-correct" accept="audio/*">
+                    </div>
+                    <div class="audio-input-wrapper">
+                        <label for="input-wrong" class="audio-btn">❌ Nhạc Sai</label>
+                        <input type="file" id="input-wrong" accept="audio/*">
+                    </div>
+                </div>
+            </div>
+            <div class="settings-footer">
+                <button class="btn-large" style="font-size: 1rem; padding: 10px 20px; background: var(--neon-cyan); border: none; box-shadow: none; text-shadow: none;" onclick="saveSettings()">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DỮ LIỆU BAN ĐẦU (Data Seeds) ---
+        const defaultStudents2B = [
+            "Lê Thành Đạt", "Nguyễn Cao Hiếu Thiện", "Bùi Minh Kỳ", "Bùi Thành Đạt", "Nguyễn Hoàng Phúc",
+            "Lê Minh Khang", "Đặng Nguyễn Gia Huy", "Võ Anh Quân", "Nguyễn Lâm Ngọc Hân", "Nguyễn Tường Vy",
+            "Nguyễn Lê Yến Quỳnh", "Giáp Thị Thùy Linh", "Lê Thị Hà Linh", "Nguyễn Ngọc Phương Anh",
+            "Nguyễn Ngọc Anh Thư", "Vương Hoàng Lan Khuê", "Phạm Đan Thư", "Lưu Ngọc Bảo Hân",
+            "Nguyễn Thành Phát", "Nguyễn Thị Thanh Thúy", "Nguyễn Minh Thư", "Nguyễn Minh Lộc",
+            "Huỳnh Ngọc Minh Khuê"
+        ];
+        const defaultStudents2E = [
+            "Châu Như Quỳnh", "Long Diệp Mây", "Nguyễn Hoàng Khả Di", "Lê Ngọc Tường Vy", "Keo Lắc Na",
+            "Hồ Lê Gia Hân", "Nguyễn Bảo Anh", "Nguyễn Anh Khoa", "Nguyễn Hữu Phước", "Nguyễn Tấn Lộc",
+            "Hồ Thanh Cường", "Thạch Đăng Khôi", "Nguôn Dô", "Trần Tuệ Mẫn"
+        ];
+
+        // Dữ liệu câu hỏi theo bài học (PDF - Update 3 Options)
+        const lessonDataSeeds = {
+            'bai1': [
+                {question: "30 + 10 = ?", options: ["A. 30", "B. 40", "C. 50"], answer: "B"},
+                {question: "50 + 20 = ?", options: ["A. 60", "B. 80", "C. 70"], answer: "C"},
+                {question: "40 + 30 = ?", options: ["A. 70", "B. 60", "C. 80"], answer: "A"},
+                {question: "60 + 10 = ?", options: ["A. 50", "B. 80", "C. 70"], answer: "C"}
+            ],
+            'bai2': [
+                {question: "23 + 5 = ?", options: ["A. 27", "B. 29", "C. 28"], answer: "C"},
+                {question: "34 + 4 = ?", options: ["A. 38", "B. 39", "C. 37"], answer: "A"},
+                {question: "46 + 3 = ?", options: ["A. 48", "B. 49", "C. 50"], answer: "B"},
+                {question: "52 + 7 = ?", options: ["A. 58", "B. 60", "C. 59"], answer: "C"}
+            ],
+            'bai3': [
+                {question: "25 + 14 = ?", options: ["A. 38", "B. 40", "C. 39"], answer: "C"},
+                {question: "36 + 23 = ?", options: ["A. 58", "B. 60", "C. 59"], answer: "C"},
+                {question: "48 + 12 = ?", options: ["A. 50", "B. 60", "C. 70"], answer: "B"},
+                {question: "17 + 32 = ?", options: ["A. 48", "B. 49", "C. 50"], answer: "B"}
+            ],
+            'bai4': [
+                {question: "50 - 10 = ?", options: ["A. 40", "B. 30", "C. 20"], answer: "A"},
+                {question: "60 - 20 = ?", options: ["A. 50", "B. 40", "C. 30"], answer: "B"},
+                {question: "80 - 30 = ?", options: ["A. 40", "B. 60", "C. 50"], answer: "C"},
+                {question: "70 - 40 = ?", options: ["A. 30", "B. 40", "C. 20"], answer: "A"}
+            ],
+            'bai5': [
+                {question: "36 - 6 = ?", options: ["A. 36", "B. 20", "C. 30"], answer: "C"},
+                {question: "48 - 8 = ?", options: ["A. 48", "B. 40", "C. 8"], answer: "B"},
+                {question: "57 - 7 = ?", options: ["A. 57", "B. 7", "C. 50"], answer: "C"},
+                {question: "64 - 4 = ?", options: ["A. 64", "B. 4", "C. 60"], answer: "C"}
+            ],
+            'bai6': [
+                {question: "34 + 6 = ?", options: ["A. 30", "B. 40", "C. 34"], answer: "B"},
+                {question: "58 - 8 = ?", options: ["A. 58", "B. 8", "C. 50"], answer: "C"},
+                {question: "29 + 21 = ?", options: ["A. 40", "B. 49", "C. 50"], answer: "C"},
+                {question: "70 - 20 = ?", options: ["A. 50", "B. 40", "C. 60"], answer: "A"}
+            ],
+            'bai7': [
+                {question: "20 + 30 = ?", options: ["A. 40", "B. 60", "C. 50"], answer: "C"},
+                {question: "45 + 5 = ?", options: ["A. 40", "B. 50", "C. 55"], answer: "B"},
+                {question: "50 - 10 = ?", options: ["A. 40", "B. 30", "C. 20"], answer: "A"},
+                {question: "50 - 20 = ?", options: ["A. 20", "B. 40", "C. 30"], answer: "C"}
+            ]
+        };
+
+        // --- GLOBAL VARIABLES & STATE ---
+        let classData = {};  
+        let lessonData = {}; 
+        
+        let currentClassKey = '2B';
+        let currentLessonKey = 'bai1';
+
+        let activeStudents = [];
+        let activeQuestions = [];
+        
+        // Canvas & Game State
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const colors = ['#FF69B4', '#00FFFF', '#39FF14', '#FFFF00', '#BC13FE', '#FF5F1F'];
+        
+        let isSpinning = false;
+        let startAngle = 0;
+        let arc = 0;
+        let selectedStudent = "";
+        let currentQuestion = null;
+        let hasAnswered = false;
+
+        const spinAudio = new Audio(); spinAudio.loop = true;
+        const winAudio = new Audio();
+        const correctAudio = new Audio();
+        const wrongAudio = new Audio();
+
+        // --- INIT ---
+        window.onload = function() {
+            loadData();
+            const classSelect = document.getElementById('class-select');
+            const lessonSelect = document.getElementById('lesson-select');
+            if(classSelect) classSelect.value = currentClassKey;
+            if(lessonSelect) lessonSelect.value = currentLessonKey;
+            
+            resizeCanvas();
+            
+            setupAudioInput('input-spin', spinAudio);
+            setupAudioInput('input-win', winAudio);
+            setupAudioInput('input-correct', correctAudio);
+            setupAudioInput('input-wrong', wrongAudio);
+        };
+
+        // --- DATA MANAGEMENT ---
+        function loadData() {
+            try {
+                // Update key to v4 to reload new question data structure (3 options)
+                const storedClassData = localStorage.getItem('lw_classData_v4');
+                const storedLessonData = localStorage.getItem('lw_lessonData_v4');
+                const storedActiveKeys = localStorage.getItem('lw_activeKeys_v4');
+
+                if (storedClassData) {
+                    classData = JSON.parse(storedClassData);
+                } else {
+                    classData = {
+                        '2B': [...defaultStudents2B],
+                        '2E': [...defaultStudents2E]
+                    };
+                }
+
+                if (storedLessonData) {
+                    lessonData = JSON.parse(storedLessonData);
+                } else {
+                    lessonData = JSON.parse(JSON.stringify(lessonDataSeeds)); 
+                }
+
+                if (storedActiveKeys) {
+                    const keys = JSON.parse(storedActiveKeys);
+                    currentClassKey = keys.class || '2B';
+                    currentLessonKey = keys.lesson || 'bai1';
+                }
+
+                activeStudents = classData[currentClassKey] || [];
+                activeQuestions = lessonData[currentLessonKey] || [];
+
+            } catch (e) {
+                console.error("Lỗi data, reset default:", e);
+                localStorage.clear();
+                classData = {'2B': [...defaultStudents2B], '2E': [...defaultStudents2E]};
+                lessonData = JSON.parse(JSON.stringify(lessonDataSeeds));
+                activeStudents = classData['2B'];
+                activeQuestions = lessonData['bai1'];
+            }
+        }
+
+        function saveSettings() {
+            try {
+                classData[currentClassKey] = classData[currentClassKey].filter(s => s.trim() !== "");
+                if (classData[currentClassKey].length === 0) classData[currentClassKey] = ["Lớp Trống"];
+
+                // Save to LocalStorage v4
+                localStorage.setItem('lw_classData_v4', JSON.stringify(classData));
+                localStorage.setItem('lw_lessonData_v4', JSON.stringify(lessonData));
+                localStorage.setItem('lw_activeKeys_v4', JSON.stringify({
+                    class: currentClassKey,
+                    lesson: currentLessonKey
+                }));
+
+                activeStudents = classData[currentClassKey];
+                activeQuestions = lessonData[currentLessonKey];
+
+                resizeCanvas();
+                closeSettings();
+                alert("Đã lưu dữ liệu & cập nhật vòng quay!");
+            } catch (e) {
+                alert("Lỗi lưu dữ liệu: " + e.message);
+            }
+        }
+
+        // --- SETTINGS UI LOGIC ---
+        function changeClass() {
+            const select = document.getElementById('class-select');
+            if(select) {
+                currentClassKey = select.value;
+                renderStudentList();
+            }
+        }
+
+        function changeLesson() {
+            const select = document.getElementById('lesson-select');
+            if(select) {
+                currentLessonKey = select.value;
+                renderQuestionList();
+            }
+        }
+
+        function openSettings() {
+            if (isSpinning) return;
+            const classSelect = document.getElementById('class-select');
+            const lessonSelect = document.getElementById('lesson-select');
+            
+            if(classSelect) classSelect.value = currentClassKey;
+            if(lessonSelect) lessonSelect.value = currentLessonKey;
+            
+            renderStudentList();
+            renderQuestionList();
+            document.getElementById('settings-modal').style.display = 'flex';
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-modal').style.display = 'none';
+        }
+
+        function renderStudentList() {
+            const list = classData[currentClassKey];
+            const container = document.getElementById('student-list');
+            const countEl = document.getElementById('count-students');
+            
+            if(!container) return;
+            container.innerHTML = '';
+            
+            if(!list) return;
+            if(countEl) countEl.innerText = list.length;
+
+            list.forEach((name, index) => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                div.innerHTML = `
+                    <div class="item-text" contenteditable="true" onblur="updateStudentName(${index}, this)">${name}</div>
+                    <button class="btn-delete" onclick="deleteStudent(${index})">Xóa</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateStudentName(index, el) {
+            classData[currentClassKey][index] = el.innerText.trim();
+        }
+
+        function addStudentItem() {
+            classData[currentClassKey].push("Học sinh mới");
+            renderStudentList();
+            const container = document.getElementById('student-list');
+            if(container) container.scrollTop = container.scrollHeight;
+        }
+
+        function deleteStudent(index) {
+            if (classData[currentClassKey].length <= 1) {
+                alert("Danh sách lớp phải có ít nhất 1 học sinh!");
+                return;
+            }
+            classData[currentClassKey].splice(index, 1);
+            renderStudentList();
+        }
+
+        // Updated renderQuestionList for 3 options (A, B, C)
+        function renderQuestionList() {
+            const list = lessonData[currentLessonKey];
+            const container = document.getElementById('question-list');
+            const countEl = document.getElementById('count-questions');
+            
+            if(!container) return;
+            container.innerHTML = '';
+            
+            if(!list) return;
+            if(countEl) countEl.innerText = list.length;
+
+            list.forEach((q, index) => {
+                const div = document.createElement('div');
+                div.className = 'question-item';
+                // Only showing A, B, C inputs
+                div.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                        <strong>Câu ${index + 1}</strong>
+                        <button class="btn-delete" onclick="deleteQuestion(${index})">Xóa</button>
+                    </div>
+                    <div class="q-input-group">
+                        <textarea placeholder="Nội dung câu hỏi" onchange="updateQuestion(${index}, 'question', this.value)">${q.question}</textarea>
+                    </div>
+                    <div class="q-input-group">
+                        <input type="text" value="${q.options[0]}" placeholder="Đáp án A" onchange="updateOption(${index}, 0, this.value)">
+                    </div>
+                    <div class="q-input-group">
+                        <input type="text" value="${q.options[1]}" placeholder="Đáp án B" onchange="updateOption(${index}, 1, this.value)">
+                    </div>
+                    <div class="q-input-group">
+                        <input type="text" value="${q.options[2]}" placeholder="Đáp án C" onchange="updateOption(${index}, 2, this.value)">
+                    </div>
+                    <div class="q-input-group">
+                         <label>Đáp án đúng:</label>
+                         <select onchange="updateQuestion(${index}, 'answer', this.value)">
+                            <option value="A" ${q.answer === 'A' ? 'selected' : ''}>A</option>
+                            <option value="B" ${q.answer === 'B' ? 'selected' : ''}>B</option>
+                            <option value="C" ${q.answer === 'C' ? 'selected' : ''}>C</option>
+                         </select>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateQuestion(index, field, value) {
+            lessonData[currentLessonKey][index][field] = value;
+        }
+
+        function updateOption(qIndex, optIndex, value) {
+            lessonData[currentLessonKey][qIndex].options[optIndex] = value;
+        }
+
+        function addQuestionItem() {
+            // Default new question has 3 options
+            lessonData[currentLessonKey].push({
+                question: "Câu hỏi mới...",
+                options: ["A. ", "B. ", "C. "],
+                answer: "A"
+            });
+            renderQuestionList();
+            const container = document.getElementById('question-list');
+            if(container) container.scrollTop = container.scrollHeight;
+        }
+
+        function deleteQuestion(index) {
+            if (lessonData[currentLessonKey].length <= 1) {
+                alert("Cần ít nhất 1 câu hỏi!");
+                return;
+            }
+            lessonData[currentLessonKey].splice(index, 1);
+            renderQuestionList();
+        }
+
+        // --- AUDIO HELPERS ---
+        function setupAudioInput(inputId, audioObj) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    audioObj.src = URL.createObjectURL(file);
+                    const label = input.previousElementSibling;
+                    if(label) {
+                        label.classList.add('active');
+                        label.textContent = "✅ " + label.textContent.replace(/^✅ |^🎵 |^🔄 |^🏆 |^❌ /, '');
+                    }
+                }
+            };
+        }
+
+        // --- GAME LOGIC ---
+        function resizeCanvas() {
+            const container = document.getElementById('wheel-container');
+            if(!container || !canvas) return;
+            const size = Math.min(container.offsetWidth, container.offsetHeight);
+            canvas.width = size * 2; 
+            canvas.height = size * 2;
+            drawWheel();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawWheel() {
+            if (!activeStudents || activeStudents.length === 0) return;
+
+            const outsideRadius = canvas.width / 2.05; 
+            const textRadius = canvas.width / 2.9; 
+            const insideRadius = 0;
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+
+            arc = (2 * Math.PI) / activeStudents.length;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < activeStudents.length; i++) {
+                const angle = startAngle + i * arc;
+                const color = colors[i % colors.length];
+
+                ctx.save();
+                ctx.fillStyle = color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = color;
+                ctx.beginPath();
+                ctx.arc(cx, cy, outsideRadius, angle, angle + arc, false);
+                ctx.arc(cx, cy, insideRadius, angle + arc, angle, true);
+                ctx.fill();
+                ctx.restore();
+
+                ctx.save();
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 4; 
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(angle) * outsideRadius, cy + Math.sin(angle) * outsideRadius);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(cx, cy, outsideRadius, angle, angle + arc, false);
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.save();
+                ctx.translate(cx + Math.cos(angle + arc / 2) * textRadius, 
+                              cy + Math.sin(angle + arc / 2) * textRadius);
+                ctx.rotate(angle + arc / 2 + Math.PI); 
+
+                let fontSize = canvas.width / 35; 
+                if (activeStudents.length > 30) fontSize = canvas.width / 58; 
+                
+                ctx.font = `600 ${fontSize}px "Fredoka", sans-serif`; 
+                
+                const text = activeStudents[i];
+                ctx.fillStyle = "#fff"; 
+                ctx.shadowColor = "rgba(0,0,0,0.5)";
+                ctx.shadowBlur = 4;
+                ctx.fillText(text, -ctx.measureText(text).width / 2, 0); 
+                ctx.restore();
+            }
+        }
+
+        function easeOutQuart(x) { return 1 - Math.pow(1 - x, 4); }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            if (!activeStudents || activeStudents.length === 0) {
+                alert("Vui lòng thêm học sinh!");
+                return;
+            }
+
+            isSpinning = true;
+            document.getElementById('winner-overlay').style.display = 'none';
+
+            if (spinAudio.src) {
+                spinAudio.currentTime = 0;
+                spinAudio.play().catch(e => console.log(e));
+            }
+
+            let spinTime = 0;
+            let spinTimeTotal = 4000; 
+            let initialStartAngle = startAngle;
+            const spinRounds = 5; 
+            const randomDegrees = Math.random() * 360;
+            const totalRotationRad = (spinRounds * 360 + randomDegrees) * Math.PI / 180;
+            
+            function rotateWheel() {
+                spinTime += 20; 
+                if (spinTime >= spinTimeTotal) {
+                    startAngle = initialStartAngle + totalRotationRad;
+                    drawWheel();
+                    stopRotateWheel();
+                    return;
+                }
+                const p = spinTime / spinTimeTotal; 
+                const easeVal = easeOutQuart(p); 
+                startAngle = initialStartAngle + (totalRotationRad * easeVal);
+                drawWheel();
+                requestAnimationFrame(rotateWheel);
+            }
+            rotateWheel();
+        }
+
+        function stopRotateWheel() {
+            isSpinning = false;
+            spinAudio.pause();
+            if (winAudio.src) { winAudio.currentTime = 0; winAudio.play().catch(e => {}); }
+
+            const degrees = startAngle * 180 / Math.PI + 90;
+            const arcd = arc * 180 / Math.PI;
+            const index = Math.floor((360 - degrees % 360) / arcd);
+            
+            let safeIndex = index;
+            if (safeIndex >= activeStudents.length) safeIndex = 0;
+            if (safeIndex < 0) safeIndex = activeStudents.length - 1;
+
+            selectedStudent = activeStudents[safeIndex];
+            
+            const overlay = document.getElementById('winner-overlay');
+            const nameEl = document.getElementById('winner-name');
+            nameEl.innerText = selectedStudent;
+            overlay.style.display = 'flex';
+            
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 200, spread: 120, origin: { y: 0.6 }, colors: colors });
+            }
+        }
+
+        function goToQuestion() {
+            if(!activeQuestions || activeQuestions.length === 0) {
+                alert("Chưa có câu hỏi cho bài học này!");
+                return;
+            }
+            const randomIndex = Math.floor(Math.random() * activeQuestions.length);
+            currentQuestion = activeQuestions[randomIndex];
+            hasAnswered = false;
+
+            document.getElementById('q-student-name').innerText = selectedStudent;
+            document.getElementById('question-text').innerText = currentQuestion.question;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = ''; 
+
+            currentQuestion.options.forEach((opt, idx) => {
+                const btn = document.createElement('div');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                const optionLetter = String.fromCharCode(65 + idx);
+                btn.dataset.letter = optionLetter;
+                btn.onclick = () => checkAnswer(optionLetter, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('feedback-area').innerText = '';
+            document.getElementById('feedback-area').className = '';
+            document.getElementById('btn-show-answer').style.display = 'block';
+
+            document.getElementById('main-screen').style.display = 'none';
+            document.getElementById('question-screen').style.display = 'flex';
+        }
+
+        function checkAnswer(selectedLetter, btnElement) {
+            if (hasAnswered) return; 
+            hasAnswered = true;
+
+            const correctLetter = currentQuestion.answer.trim().charAt(0).toUpperCase();
+            const feedbackEl = document.getElementById('feedback-area');
+
+            if (selectedLetter === correctLetter) {
+                if (correctAudio.src) { correctAudio.currentTime = 0; correctAudio.play().catch(e=>{}); }
+                btnElement.classList.add('correct');
+                feedbackEl.innerText = "Đúng rồi, bạn giỏi quá!";
+                feedbackEl.className = 'feedback-correct';
+                if (typeof confetti === 'function') confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, colors: ['#39FF14', '#FFFFFF'] });
+            } else {
+                if (wrongAudio.src) { wrongAudio.currentTime = 0; wrongAudio.play().catch(e=>{}); }
+                btnElement.classList.add('incorrect');
+                feedbackEl.innerText = "Sai rồi, bạn cố gắng lên nhé!";
+                feedbackEl.className = 'feedback-incorrect';
+                if (typeof confetti === 'function') confetti({ particleCount: 50, spread: 40, origin: { y: 0.6 }, colors: ['#FF004D', '#FFFFFF'] });
+            }
+            if(selectedLetter === correctLetter) document.getElementById('btn-show-answer').style.display = 'none';
+        }
+
+        function showAnswer() {
+            if (!currentQuestion) return;
+            const correctLetter = currentQuestion.answer.trim().charAt(0).toUpperCase();
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(btn => {
+                if (btn.dataset.letter === correctLetter) btn.classList.add('correct');
+            });
+            hasAnswered = true; 
+        }
+
+        function backToWheel() {
+            document.getElementById('question-screen').style.display = 'none';
+            document.getElementById('main-screen').style.display = 'flex';
+            document.getElementById('winner-overlay').style.display = 'none';
+            resizeCanvas(); 
+        }
+    </script>
+</body>
+</html>
